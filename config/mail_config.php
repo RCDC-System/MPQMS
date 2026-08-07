@@ -1,0 +1,64 @@
+<?php
+/*
+ * MPQMS email delivery configuration.
+ * ---------------------------------------------------------------------------
+ * Real SMTP delivery for the outcome notifications (reqs 7 & 9) and the
+ * password-reset link.  Every value can be supplied via an ENVIRONMENT
+ * VARIABLE (recommended for secrets like the SMTP password) and falls back to
+ * the literal default below.
+ *
+ * TO GO LIVE, set at minimum (env vars OR the defaults here):
+ *     MPQMS_SMTP_HOST      e.g. smtp.office365.com / smtp.gmail.com / mail.gov.bt
+ *     MPQMS_SMTP_PORT      587 (STARTTLS) or 465 (SSL)
+ *     MPQMS_SMTP_ENC       tls | ssl | none
+ *     MPQMS_SMTP_USER      SMTP login
+ *     MPQMS_SMTP_PASS      SMTP password / app password
+ *     MPQMS_FOCAL_EMAIL    BFDA MPD focal person's address
+ *     MPQMS_MAIL_FROM      sender address (should match the SMTP account/domain)
+ * Delivery activates automatically once a host + recipient are present.
+ * Set MPQMS_MAIL_ENABLED=0 to force log-only (e.g. staging) without clearing creds.
+ */
+
+$env = function($key, $default = '') {
+	$v = getenv($key);
+	return ($v === false || $v === '') ? $default : $v;
+};
+$bool = function($v, $default) use ($env) {
+	$raw = $env($v, null);
+	if ($raw === null) return $default;
+	return filter_var($raw, FILTER_VALIDATE_BOOLEAN);
+};
+
+return array(
+	// Master kill-switch. Default ON — actual sending still requires a host + recipient.
+	'enabled'      => $bool('MPQMS_MAIL_ENABLED', true),
+
+	// 'smtp' = real SMTP delivery (recommended). 'mail' = PHP mail()/MTA. 'log' = never send.
+	'method'       => $env('MPQMS_MAIL_METHOD', 'smtp'),
+
+	// --- SMTP server (fill these in to activate delivery) ---
+	'smtp' => array(
+		'host'       => $env('MPQMS_SMTP_HOST', ''),           // leave blank -> messages are logged, not sent
+		'port'       => (int)$env('MPQMS_SMTP_PORT', '587'),
+		'encryption' => $env('MPQMS_SMTP_ENC', 'tls'),          // tls | ssl | none
+		'auth'       => $bool('MPQMS_SMTP_AUTH', true),
+		'username'   => $env('MPQMS_SMTP_USER', ''),
+		'password'   => $env('MPQMS_SMTP_PASS', ''),
+		'timeout'    => (int)$env('MPQMS_SMTP_TIMEOUT', '15'),  // seconds (connect + read)
+	),
+
+	// Recipients / sender identity
+	'focal_email'  => $env('MPQMS_FOCAL_EMAIL', ''),           // BFDA MPD focal person
+	'focal_name'   => $env('MPQMS_FOCAL_NAME', 'BFDA MPD Focal Person'),
+	'cc_email'     => $env('MPQMS_MAIL_CC', ''),               // optional record copy
+	'from_email'   => $env('MPQMS_MAIL_FROM', 'noreply@rcdc.gov.bt'),
+	'from_name'    => $env('MPQMS_MAIL_FROM_NAME', 'MPQMS - National Medicinal Products Testing Laboratory'),
+
+	// Ask the mail client for a read/delivery receipt (best-effort acknowledgement).
+	'request_receipt' => $bool('MPQMS_MAIL_RECEIPT', true),
+
+	// Reliability
+	'max_retries'  => (int)$env('MPQMS_MAIL_RETRIES', '3'),    // immediate retries per send
+	'retry_queue'  => $bool('MPQMS_MAIL_QUEUE', true),         // queue on failure -> retried by mail_queue.php / next success
+);
+?>

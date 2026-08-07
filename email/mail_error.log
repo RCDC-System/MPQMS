@@ -1,0 +1,3 @@
+[2026-07-24 12:32:47] attempt 1/2 to focal@bfda.test failed: connect failed to 127.0.0.1:2526: No connection could be made because the target machine actively refused it (10061) [outcome reg 900002 (NON-COMPLIES)]
+[2026-07-24 12:32:49] attempt 2/2 to focal@bfda.test failed: connect failed to 127.0.0.1:2526: No connection could be made because the target machine actively refused it (10061) [outcome reg 900002 (NON-COMPLIES)]
+[2026-07-24 12:32:49] queue: delivered to focal@bfda.test [outcome reg 900002 (NON-COMPLIES)]

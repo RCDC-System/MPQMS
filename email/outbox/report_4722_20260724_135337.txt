@@ -1,0 +1,22 @@
+=== MPQMS OUTCOME NOTIFICATION ===
+Timestamp      : 2026-07-24 13:53:37
+Registration   : 4722
+To             : (not configured)
+Subject        : MPQMS Test Outcome [COMPLIES] - Sample NMPTL/BUM/2026/1
+Delivery status: LOGGED_ONLY via log after 0 attempt(s) - no recipient
+----- MESSAGE -----
+This is an official communication from the National Medicinal Products Testing Laboratory (MPQMS).
+
+A laboratory test result has been verified and approved with the following final outcome:
+
+  Final Outcome   : COMPLIES
+  Sample ID       : NMPTL/BUM/2026/1
+  Batch Number    : ge123
+  Pharma Claim    : IP
+  Label Claim Amt : 
+  Remarks         : gbsrd
+
+This sample COMPLIES with the applicable standards.
+
+The official analytical report is retained in the MPQMS report archive.
+
