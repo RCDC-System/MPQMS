@@ -213,51 +213,68 @@
 			    <!-- ============================================================= -->
 			    <section class="content">
 					<div class="container-fluid">
-						<div class="card card-outline card-primary">
-							<div class="card-header d-flex justify-content-between align-items-center flex-wrap">
-								<h3 class="card-title"><i class="fas fa-chart-pie text-primary"></i> &nbsp;<b>Analytics &amp; Quality Insights</b></h3>
-								<div class="d-flex align-items-center">
-									<label for="mpAnYear" class="mb-0 mr-2"><b>Year</b></label>
-									<select id="mpAnYear" class="form-control form-control-sm" style="width:auto;min-width:110px;">
-									<?php
-										// Year list generated dynamically from the data; default = current year.
-										$mpCur   = (int)date('Y');
-										$mpYears = array();
-										$mpYq = mysqli_query($connection,"SELECT DISTINCT YEAR(registrationDate) AS y FROM registrationtable ORDER BY y DESC");
-										if($mpYq){ while($mpr = mysqli_fetch_row($mpYq)){ $mpYears[] = (int)$mpr[0]; } }
-										if(!in_array($mpCur, $mpYears, true)){ array_unshift($mpYears, $mpCur); }
-										foreach($mpYears as $mpY){
-											$mpSel = ($mpY === $mpCur) ? 'selected' : '';
-											echo "<option value='".$mpY."' ".$mpSel.">".$mpY."</option>";
-										}
-									?>
-									</select>
-								</div>
+						<!-- Section header: title + shared Year selector (drives all three charts, unchanged) -->
+						<div class="d-flex justify-content-between align-items-center flex-wrap mb-2">
+							<h5 class="mb-2 mb-sm-0"><i class="fas fa-chart-pie text-primary"></i> &nbsp;<b>Analytics &amp; Quality Insights</b></h5>
+							<div class="d-flex align-items-center">
+								<label for="mpAnYear" class="mb-0 mr-2"><b>Year</b></label>
+								<select id="mpAnYear" class="form-control form-control-sm" style="width:auto;min-width:110px;">
+								<?php
+									// Year list generated dynamically from the data; default = current year.
+									$mpCur   = (int)date('Y');
+									$mpYears = array();
+									$mpYq = mysqli_query($connection,"SELECT DISTINCT YEAR(registrationDate) AS y FROM registrationtable ORDER BY y DESC");
+									if($mpYq){ while($mpr = mysqli_fetch_row($mpYq)){ $mpYears[] = (int)$mpr[0]; } }
+									if(!in_array($mpCur, $mpYears, true)){ array_unshift($mpYears, $mpCur); }
+									foreach($mpYears as $mpY){
+										$mpSel = ($mpY === $mpCur) ? 'selected' : '';
+										echo "<option value='".$mpY."' ".$mpSel.">".$mpY."</option>";
+									}
+								?>
+								</select>
 							</div>
-							<div class="card-body">
-								<div class="row">
-									<!-- Chart 1: Quality Outcome (doughnut) -->
-									<div class="col-lg-5 col-12 mb-4">
+						</div>
+
+						<!-- Each chart now lives in its own independent professional card -->
+						<div class="row">
+							<!-- Card 1: Quality Outcome (doughnut) -->
+							<div class="col-lg-5 col-12 d-flex">
+								<div class="card card-outline card-primary w-100">
+									<div class="card-header">
+										<h3 class="card-title"><i class="fas fa-chart-pie text-primary"></i> &nbsp;<b>Quality Outcome</b> <small class="text-muted">(Selected Year)</small></h3>
+									</div>
+									<div class="card-body">
 										<div class="mp-an-card">
-											<h6 class="text-center text-muted mb-2"><b>Quality Outcome</b> <small>(Selected Year)</small></h6>
 											<div class="mp-an-loading text-center py-5"><i class="fas fa-spinner fa-spin fa-2x text-muted"></i></div>
 											<div class="mp-an-msg text-center text-muted py-5" style="display:none;"></div>
 											<div id="mpChartDough" class="mp-an-chart" style="min-height:340px;display:none;"></div>
 										</div>
 									</div>
-									<!-- Chart 2: Samples Tested by Formulation (horizontal bar) -->
-									<div class="col-lg-7 col-12 mb-4">
+								</div>
+							</div>
+							<!-- Card 2: Samples Tested by Formulation (horizontal bar) -->
+							<div class="col-lg-7 col-12 d-flex">
+								<div class="card card-outline card-info w-100">
+									<div class="card-header">
+										<h3 class="card-title"><i class="fas fa-chart-bar text-info"></i> &nbsp;<b>Samples Tested by Formulation</b> <small class="text-muted">(Selected Year)</small></h3>
+									</div>
+									<div class="card-body">
 										<div class="mp-an-card">
-											<h6 class="text-center text-muted mb-2"><b>Samples Tested by Formulation</b> <small>(Selected Year)</small></h6>
 											<div class="mp-an-loading text-center py-5"><i class="fas fa-spinner fa-spin fa-2x text-muted"></i></div>
 											<div class="mp-an-msg text-center text-muted py-5" style="display:none;"></div>
 											<div id="mpChartForm" class="mp-an-chart" style="min-height:340px;display:none;"></div>
 										</div>
 									</div>
-									<!-- Chart 3: Quality Trend by Year (full-width stacked column) -->
-									<div class="col-12">
+								</div>
+							</div>
+							<!-- Card 3: Quality Trend by Year (full-width stacked column) -->
+							<div class="col-12">
+								<div class="card card-outline card-success">
+									<div class="card-header">
+										<h3 class="card-title"><i class="fas fa-chart-line text-success"></i> &nbsp;<b>Quality Trend by Year</b> <small class="text-muted">(Complies vs Non-Complies)</small></h3>
+									</div>
+									<div class="card-body">
 										<div class="mp-an-card">
-											<h6 class="text-center text-muted mb-2"><b>Quality Trend by Year</b> <small>(Complies vs Non-Complies)</small></h6>
 											<div class="mp-an-loading text-center py-5"><i class="fas fa-spinner fa-spin fa-2x text-muted"></i></div>
 											<div class="mp-an-msg text-center text-muted py-5" style="display:none;"></div>
 											<div id="mpChartTrend" class="mp-an-chart" style="min-height:360px;display:none;"></div>
@@ -267,7 +284,7 @@
 							</div>
 						</div>
 					</div>
-			    </section>
+				    </section>
 
 			    <script>
 			    (function($){

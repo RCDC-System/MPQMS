@@ -83,4 +83,46 @@ if (!function_exists('mpq_field_filled')) {
 			mpq_fail('Security token missing or invalid. Please refresh the page and try again.', $mpAjax);
 		}
 	}
+
+	/* =====================================================================
+	 * CENTRALIZED RBAC — single authoritative permission matrix for MPQMS.
+	 *
+	 * Roles are keyed off the portal access level already resolved into the
+	 * session (system_id 9), so this reuses the existing authentication/role
+	 * infrastructure — it does NOT introduce a second auth system:
+	 *     acl 1 = Administrator   (full CRUD)
+	 *     acl 2 = RCDC Labs        (Create / Read / Update — NO Delete)
+	 *     acl 7 = BFDA (DRA)       (Read only)
+	 * Matrix:  Create = Update = {1,2}   Delete = {1}   Read = {1,2,7}
+	 *
+	 * Use mpq_can_*()/mpq_can() for UI visibility, and the mpq_require_*()
+	 * enforcers in backend handlers so a hidden button, a hand-typed URL, or a
+	 * forged AJAX/API call is rejected server-side (deny -> mpq_fail -> exit).
+	 * ===================================================================== */
+	function mpq_acl()        { return (int)($_SESSION['acl'] ?? 0); }
+	function mpq_role_name()  { $a = mpq_acl(); return $a === 1 ? 'Administrator' : ($a === 2 ? 'RCDC Labs' : ($a === 7 ? 'BFDA (DRA)' : 'Guest')); }
+
+	function mpq_can_read()   { return in_array(mpq_acl(), array(1, 2, 7), true); }   // all authenticated roles
+	function mpq_can_create() { return in_array(mpq_acl(), array(1, 2), true); }       // Admin + RCDC
+	function mpq_can_update() { return in_array(mpq_acl(), array(1, 2), true); }       // Admin + RCDC
+	function mpq_can_delete() { return mpq_acl() === 1; }                              // Administrator ONLY
+
+	/** Generic gate for UI/logic: mpq_can('create'|'read'|'update'|'delete'). */
+	function mpq_can($action) {
+		switch (strtolower((string)$action)) {
+			case 'create': case 'add':  case 'new':    return mpq_can_create();
+			case 'update': case 'edit':                return mpq_can_update();
+			case 'delete': case 'remove':              return mpq_can_delete();
+			case 'read':   case 'view': case 'list':   return mpq_can_read();
+			default: return false;
+		}
+	}
+
+	/* Backend enforcers — call at the top of a protected handler. On denial they
+	 * emit the standard authorization response (JSON for AJAX / SweetAlert-back
+	 * otherwise) and exit, so the operation never touches the database. */
+	function mpq_require_create($mpAjax = false, $msg = 'You are not authorised to perform this action.') { if (!mpq_can_create()) { mpq_fail($msg, $mpAjax); } }
+	function mpq_require_update($mpAjax = false, $msg = 'You are not authorised to perform this action.') { if (!mpq_can_update()) { mpq_fail($msg, $mpAjax); } }
+	function mpq_require_delete($mpAjax = false, $msg = 'You are not authorised to perform this action.') { if (!mpq_can_delete()) { mpq_fail($msg, $mpAjax); } }
+	function mpq_require_read($mpAjax = false,   $msg = 'You are not authorised to view this resource.')   { if (!mpq_can_read())   { mpq_fail($msg, $mpAjax); } }
 }

@@ -8,11 +8,9 @@
 	$rid = $_POST["rid"];
 	$rtyp = $_POST["rtyp"];
 
-	// RBAC matrix: Delete is an Administrator-only operation. RCDC/NDTL labs have
-	// Create/Read/Update but NOT Delete, and BFDA/DRA is read-only.
-	$acl = (int)($_SESSION['acl'] ?? 0);
-	$allowed = ($acl == 1);
-	if(!$allowed){
+	// RBAC matrix: Delete is an Administrator-only operation (centralized check).
+	// RCDC/NDTL labs have Create/Read/Update but NOT Delete; BFDA/DRA is read-only.
+	if(!mpq_can_delete()){
 		$response['status']  = 'error';
 		$response['message'] = 'You are not authorised to delete this record.';
 		echo json_encode($response);
