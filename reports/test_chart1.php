@@ -395,11 +395,11 @@ $("#type").change(function(){
 			mpChartValidate.forEach(function(c){
 				if(c.cond && !c.cond()){ mpccClear(c); return; }   // not required for this Report Type
 				if(c.valid()){ mpccClear(c); }
-				else { mpccFail(c); if(!first){ first = c; } if(window.toastr){ toastr.error(c.msg); } }
+				else { mpccFail(c); if(!first){ first = c; } }
 			});
 			if(first){
 				e.preventDefault();
-				if(!window.toastr){ alert('Please complete all required fields before generating the chart.'); }
+				// Inline field validation is the single source of truth — no top-right toast here.
 				var $f = first.focus();
 				if($f.length && $f[0].scrollIntoView){ $f[0].scrollIntoView({ behavior:'smooth', block:'center' }); }
 				setTimeout(function(){ try { $f.trigger('focus'); } catch(err){} }, 250);

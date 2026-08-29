@@ -48,8 +48,13 @@ return array(
 	),
 
 	// Recipients / sender identity
-	'focal_email'  => $env('MPQMS_FOCAL_EMAIL', ''),           // BFDA MPD focal person
+	'focal_email'  => $env('MPQMS_FOCAL_EMAIL', ''),           // standing focal person (all outcomes)
 	'focal_name'   => $env('MPQMS_FOCAL_NAME', 'BFDA MPD Focal Person'),
+	// Non-Compliance regulatory alert goes to BOTH focal officers. Each falls back to
+	// MPQMS_FOCAL_EMAIL so a single-address setup keeps working; a missing address is logged,
+	// never fatal (see notify_mail.php).
+	'mpd_focal_email'  => $env('MPD_FOCAL_EMAIL',  $env('MPQMS_FOCAL_EMAIL', '')),   // MPD focal officer
+	'bfda_focal_email' => $env('BFDA_FOCAL_EMAIL', $env('MPQMS_FOCAL_EMAIL', '')),   // BFDA focal officer
 	'cc_email'     => $env('MPQMS_MAIL_CC', ''),               // optional record copy
 	'from_email'   => $env('MPQMS_MAIL_FROM', 'noreply@rcdc.gov.bt'),
 	'from_name'    => $env('MPQMS_MAIL_FROM_NAME', 'MPQMS - National Medicinal Products Testing Laboratory'),

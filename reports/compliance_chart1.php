@@ -22,18 +22,9 @@ session_start();
 			<?php include_once("../includes/main_navigation.php"); ?>
 			 <div class="content-wrapper">
                <?php
-if(isset($_SESSION['chart_errors'])){
-    foreach($_SESSION['chart_errors'] as $error){
-?>
-<script>
-$(document).ready(function(){
-    toastr.error("<?= addslashes($error); ?>");
-});
-</script>
-<?php
-    }
-    unset($_SESSION['chart_errors']);
-}
+// Client-side inline validation is now the single source of truth for filter errors; the
+// server-side check (below) stays as a bypass backstop but no longer raises a top-right toast.
+if(isset($_SESSION['chart_errors'])){ unset($_SESSION['chart_errors']); }
 ?>
 
 
@@ -333,7 +324,30 @@ $(document).ready(function(){
 		// <select multiple> stays as the submit source, so posted data + validation are identical.
 		mpqmsSelect2Multi('#formu', 'Formulations');
 		mpqmsSelect2Multi('#dcat', 'Drug Categories');
+
+		// Inline validation for the Year / Month checkbox groups (jQuery Validate below covers the
+		// selects but not these groups). Bound BEFORE .validate() so it runs first; on failure it
+		// shows a red border + helper text under the group and stops the submit — no top-right toast.
+		function ccFail($g, msg){ $g.addClass('mp-invalid'); if(!$g.next('.mp-invalid-msg').length){ $g.after('<span class="mp-invalid-msg">'+msg+'</span>'); } }
+		function ccClear($g){ $g.removeClass('mp-invalid'); $g.next('.mp-invalid-msg').remove(); }
+		function ccGrp(name){ return $('input[name="'+name+'"]').first().closest('.mp-filter-group'); }
+		function ccCheckGroups(){
+			var bad = false;
+			if($('input[name="year[]"]:checked').length === 0){ ccFail(ccGrp('year[]'), 'Please select at least one Year.'); bad = true; } else { ccClear(ccGrp('year[]')); }
+			if($('input[name="month[]"]:checked').length === 0){ ccFail(ccGrp('month[]'), 'Please select at least one Month.'); bad = true; } else { ccClear(ccGrp('month[]')); }
+			return !bad;
+		}
+		$(document).on('change', 'input[name="year[]"]', function(){ if($('input[name="year[]"]:checked').length){ ccClear(ccGrp('year[]')); } });
+		$(document).on('change', 'input[name="month[]"]', function(){ if($('input[name="month[]"]:checked').length){ ccClear(ccGrp('month[]')); } });
+
 		$('#form').validate({
+			// jQuery Validate handles the selects; the Year/Month checkbox groups are validated
+			// here in submitHandler (called ONLY once its own rules pass) so the form submits only
+			// when everything is valid — inline errors, no top-right toast.
+			submitHandler: function (form) {
+				if(!ccCheckGroups()){ return false; }   // Year/Month missing -> show inline, do not submit
+				form.submit();
+			},
 			errorElement: 'span',
 			errorPlacement: function (error, element) {
 			  error.addClass('invalid-feedback');
@@ -345,7 +359,7 @@ $(document).ready(function(){
 			unhighlight: function (element, errorClass, validClass) {
 			  $(element).removeClass('is-invalid');
 			}
-		 }); 
+		 });
 	  })
 	</script>
 	<script>

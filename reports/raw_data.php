@@ -322,8 +322,7 @@
 			mpReq.forEach(function(c){ if(c.valid()){ mpClear(c); } else { mpFail(c); if(!first){ first = c; } } });
 			if(first){
 				e.preventDefault();
-				if(window.toastr){ toastr.error('Please complete all required fields before exporting.'); }
-				else { alert('Please complete all required fields before exporting.'); }
+				// Inline field validation is the single source of truth — no top-right toast here.
 				var $f = first.focus();
 				if($f.length && $f[0].scrollIntoView){ $f[0].scrollIntoView({ behavior:'smooth', block:'center' }); }
 				setTimeout(function(){ try { $f.trigger('focus'); } catch(err){} }, 250);

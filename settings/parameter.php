@@ -54,13 +54,14 @@
 											  $qry = mysqli_query($connection,"SELECT id,parameter,unit,ranking,status FROM mstestparametertable");
 											  while(list($id,$par,$unt,$rnk,$sts) = mysqli_fetch_row( $qry)){	  
 												  if($sts == 1) $sts = "<span class='text-success font-weight-bold'>Active</span>"; else $sts = "<span class='text-muted'>Inactive</span>";
+												  $mpDel = ($_SESSION['acl']==1) ? " &nbsp;<a href='javascript:void(0)' class='mp-del-master' data-id='$id' data-type='DP' data-name=\"".htmlspecialchars((string)$par, ENT_QUOTES)."\" title='Delete'><i class='fas fa-trash-alt text-danger'></i></a>" : "";
 												  echo("<tr>
 													<td class='text-center'>$id</td>
 													<td>$par</td>
 													<td>$unt</td>
 													<td class='text-center'>$rnk</td>
 													<td>$sts</td>
-													<td class='text-center'><a href='parameter.php?id=$id' title='Edit'><i class='far fa-edit'></i></a></td></tr>");
+													<td class='text-center'><a href='parameter.php?id=$id' title='Edit'><i class='far fa-edit'></i></a>$mpDel</td></tr>");
 											  }	  
 										  ?>	  
 										  </tbody>

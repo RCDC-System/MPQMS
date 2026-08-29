@@ -99,12 +99,14 @@
                   <p>Category</p>
                 </a>
               </li>
+              <?php if($_SESSION['acl']==1){ /* EDL / NEML (Medical Product List) management is Administrator-only */ ?>
               <li class="nav-item">
                 <a href="../settings/edl.php" class="nav-link <?=$mpActive('edl.php');?>">
                   <i class="far fa-circle nav-icon"></i>
                   <p>EDL</p>
                 </a>
               </li>
+              <?php } ?>
               <?php } ?>
               <li class="nav-item">
                 <a href="../settings/manufacturer.php" class="nav-link <?=$mpActive('manufacturer.php');?>">

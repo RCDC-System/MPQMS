@@ -15,23 +15,106 @@ if(!function_exists('mpqms_docroot')){
 }
 
 if(!function_exists('mpqms_signature_block')){
-	// Renders, per distinct user in the given role, an e-signature image (if one exists at
-	// dist/signatures/<username>.(png|jpg|jpeg)) above the user's name; falls back to the name only.
-	function mpqms_signature_block($commondb, $regid, $roleCol){
-		$sigDir = mpqms_docroot().'/MPQMS/dist/signatures/';
-		$regid = intval($regid);
-		$q = mysqli_query($commondb, "SELECT DISTINCT ut.username, ut.fullname FROM ndtlisdb.labresulttable rt, user_profile_table ut WHERE rt.$roleCol=ut.username AND rt.registrationID='$regid' ORDER BY ut.fullname ASC");
-		$cells = array();
-		while(list($uname,$fname)=mysqli_fetch_row($q)){
-			$img = '';
-			foreach(array('png','jpg','jpeg') as $ext){
-				$path = $sigDir.$uname.'.'.$ext;
-				if(is_file($path)){ $img = '<img src="'.$path.'" style="height:36px;"><br>'; break; }
-			}
-			$cells[] = '<span style="display:inline-block; text-align:center; margin:0 18px 6px 0;">'.$img.'<span style="border-top:0.5px solid #000; padding-top:1px; font-size:11px;">'.htmlspecialchars($fname).'</span></span>';
-		}
-		return $cells ? implode(' ', $cells) : '&nbsp;';
-	}
+    /*
+     * Returns user name(s) for a particular report role.
+     * Example:
+     *     Analyzed By
+     *     Verified & Approved By
+     */
+    function mpqms_signature_block($commondb, $regid, $roleCol){
+
+        $regid = intval($regid);
+
+        $allowedRoles = array('testedBy', 'approvedBy');
+
+        if(!in_array($roleCol, $allowedRoles, true)){
+            return '&nbsp;';
+        }
+
+        $q = mysqli_query(
+            $commondb,
+            "SELECT DISTINCT ut.username, ut.fullname
+             FROM ndtlisdb.labresulttable rt
+             INNER JOIN user_profile_table ut
+                ON rt.$roleCol = ut.username
+             WHERE rt.registrationID='$regid'
+             AND rt.$roleCol <> ''
+             ORDER BY ut.fullname ASC"
+        );
+
+        $cells = array();
+
+        while(list($uname, $fname) = mysqli_fetch_row($q)){
+
+            $cells[] =
+                '<span style="display:inline-block; margin-right:18px; font-size:11px;">'
+                .htmlspecialchars($fname, ENT_QUOTES, 'UTF-8')
+                .'</span>';
+        }
+
+        return $cells ? implode('', $cells) : '&nbsp;';
+    }
+}
+if(!function_exists('mpqms_digital_signature_block')){
+
+    function mpqms_digital_signature_block($commondb, $connection, $regid){
+
+        $regid = intval($regid);
+
+        // 1. Prefer signature stored in labresulttable (newest feature)
+        $q = mysqli_query($connection,
+            "SELECT digital_signature, signed_by, signature_date 
+             FROM labresulttable 
+             WHERE registrationID = '$regid' 
+               AND digital_signature IS NOT NULL 
+               AND digital_signature <> ''
+             ORDER BY signature_date DESC 
+             LIMIT 1"
+        );
+
+        if ($q && mysqli_num_rows($q) > 0) {
+            list($sigData, $signer, $sigDate) = mysqli_fetch_row($q);
+
+            // data:image/...;base64,... can be used directly by mPDF
+            return
+                '<div style="text-align:left;">'
+                .'<img src="'.htmlspecialchars($sigData, ENT_QUOTES, 'UTF-8').'" '
+                .'style="height:50px; max-width:200px; object-fit:contain;">'
+                .'<br><span style="font-size:10px;">'.htmlspecialchars($signer).'</span>'
+                .'<br><span style="font-size:9px;color:#666;">'.htmlspecialchars($sigDate).'</span>'
+                .'</div>';
+        }
+
+        // 2. Fallback to old file-based signature (username.png)
+        $sigDir = mpqms_docroot().'/MPQMS/dist/signatures/';
+
+        $q2 = mysqli_query($commondb,
+            "SELECT DISTINCT ut.username, ut.fullname
+             FROM ndtlisdb.labresulttable rt
+             INNER JOIN user_profile_table ut ON rt.approvedBy = ut.username
+             WHERE rt.registrationID='$regid' AND rt.approvedBy <> ''
+             ORDER BY ut.fullname ASC LIMIT 1"
+        );
+
+        if (!$q2 || mysqli_num_rows($q2) == 0) {
+            return '<span style="font-size:10px;color:#666;">Not Available</span>';
+        }
+
+        list($uname, $fname) = mysqli_fetch_row($q2);
+
+        foreach (['png', 'jpg', 'jpeg'] as $ext) {
+            $path = $sigDir . $uname . '.' . $ext;
+            if (is_file($path)) {
+                return
+                    '<div style="text-align:left;">'
+                    .'<img src="'.htmlspecialchars($path, ENT_QUOTES, 'UTF-8').'" '
+                    .'style="height:45px; max-width:180px; object-fit:contain;">'
+                    .'</div>';
+            }
+        }
+
+        return '<span style="font-size:10px;color:#666;">Digital signature not available</span>';
+    }
 }
 
 if(!function_exists('mpqms_render_report')){
@@ -89,9 +172,11 @@ if(!function_exists('mpqms_render_report')){
 				<td><strong>Test Completion Date</strong></td><td>'.$compdt.'</td>
 			</tr>
 			<tr>
-				<td><strong>Sample Quantity</strong></td><td>'.$qty.'</td></tr>
-				<td><strong>Sample Collected By</strong></td><td>'.$cby.'</td>
-			</tr>
+                <td><strong>Sample Quantity</strong></td>
+                <td>'.$qty.'</td>
+                <td><strong>Sample Collected By</strong></td>
+                <td>'.$cby.'</td>
+            </tr>
 			<tr>
 				<td><strong>Sample Acceptance</strong></td><td>'.$sampleStatus.'</td>
 				<td><strong>Receive Date</strong></td><td>'.$receiveDate.'</td>
@@ -113,7 +198,8 @@ if(!function_exists('mpqms_render_report')){
 
 		list($frslt,$frmks) = mysqli_fetch_row(mysqli_query($connection,"SELECT result,remarks FROM finalresulttable WHERE registrationID='$regid'"));
 		$sigTested   = mpqms_signature_block($commondb, $regid, 'testedBy');
-		$sigApproved = mpqms_signature_block($commondb, $regid, 'approvedBy');
+        $sigApproved = mpqms_signature_block($commondb, $regid, 'approvedBy');
+        $sigDigital  = mpqms_digital_signature_block($commondb, $connection, $regid);
 
 		$html .= '
 		</table><br>
@@ -129,15 +215,35 @@ if(!function_exists('mpqms_render_report')){
 
 		<div style="font-family:arial;font-size:11px;">
 		<table width="100%" border="0" cellpadding="3">
-			<tr>
-				<td width="30%" style="vertical-align:bottom;"><b>Analyzed By</b></td>
-				<td width="70%">'.$sigTested.'</td>
-			</tr>
-			<tr>
-				<td width="30%" style="vertical-align:bottom;"><b>Verified &amp; Approved By</b></td>
-				<td width="70%">'.$sigApproved.'</td>
-			</tr>
-		</table>
+
+    <tr>
+        <td width="30%" style="vertical-align:middle;">
+            <b>Analyzed By</b>
+        </td>
+        <td width="70%" style="vertical-align:middle;">
+            '.$sigTested.'
+        </td>
+    </tr>
+
+    <tr>
+        <td width="30%" style="vertical-align:middle;">
+            <b>Verified &amp; Approved By</b>
+        </td>
+        <td width="70%" style="vertical-align:middle;">
+            '.$sigApproved.'
+        </td>
+    </tr>
+
+    <tr>
+        <td width="30%" style="vertical-align:middle;">
+            <b>Digital Signature</b>
+        </td>
+        <td width="70%" style="vertical-align:middle;">
+            '.$sigDigital.'
+        </td>
+    </tr>
+
+</table>
 		</div>
 		<br>
 		<div style="text-align:left;font-family:arial;font-size:11px;">

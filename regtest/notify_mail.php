@@ -49,32 +49,79 @@ if(!function_exists('mpqms_notify_final_result')){
 
 		// Deliver via the shared, config-driven SMTP engine (real send + retries + queue).
 		require_once(dirname(__DIR__).'/includes/mailer.php');
-		$to  = trim($cfg['focal_email'] ?? '');
-		$res = mpqms_send_mail($to, $subject, $body, array(
-			'high_priority'   => $isNonComply,       // Non-Complies -> instant high-priority to the focal person
-			'request_receipt' => true,
-			'context'         => 'outcome reg '.$regid.' ('.$outcome.')'
-		));
-		$sent  = $res['delivered'];
-		$error = $res['error'];
+
+		// -------- Duplicate prevention (idempotency) --------
+		// One official approved outcome -> one notification. A page refresh, double-click, repeated
+		// request or re-save of the SAME approved outcome must NOT re-send. (A changed outcome or a
+		// prior FAILED attempt is still allowed to notify — see mpqms_notification_already_sent().)
+		require_once(__DIR__.'/notification_log.php');
+		if(mpqms_notification_already_sent($connection, $regid, $outcome)){
+			@file_put_contents(mpqms_mail_outbox_dir().'/outbox.log', "[".date('Y-m-d H:i:s')."] reg $regid outcome=$outcome SKIPPED — already notified (duplicate prevented)\n", FILE_APPEND);
+			mpqms_log_notification($connection, $regid, $sid, '(duplicate)', $outcome, 'FINAL_OUTCOME', 'SKIPPED_DUPLICATE', null, 'Already notified for this approved outcome', 0);
+			return array('status'=>'skipped_duplicate', 'outcome'=>$outcome, 'sent'=>false, 'recipients'=>array());
+		}
+
+		// Build the recipient list. A NON-COMPLIANT (verified & approved) result is a real-time
+		// regulatory alert dispatched to BOTH the MPD and BFDA focal officers, in addition to the
+		// standing focal address. Complies/other outcomes keep the existing single-focal
+		// notification unchanged (backward compatible). Each address is emailed individually
+		// (the SMTP engine takes one recipient per call) and de-duplicated case-insensitively.
+		$recipients = array();
+		$focal = trim($cfg['focal_email'] ?? '');
+		if($focal !== ''){ $recipients[] = $focal; }
+		if($isNonComply){
+			foreach(array('mpd_focal_email','bfda_focal_email') as $k){
+				$addr = trim($cfg[$k] ?? '');
+				if($addr !== ''){ $recipients[] = $addr; }
+			}
+		}
+		$seen = array();
+		$recipients = array_values(array_filter($recipients, function($a) use (&$seen){ $l = strtolower($a); if($l === '' || isset($seen[$l])){ return false; } $seen[$l] = 1; return true; }));
+
+		$stamp = date('Y-m-d H:i:s');
+		$dir   = mpqms_mail_outbox_dir();
+
+		// Fail-safe fallback (never throws): a Non-Compliant outcome with no configured focal
+		// officer is logged as a warning so the missing config is visible without breaking approval.
+		if($isNonComply && empty($recipients)){
+			@file_put_contents($dir.'/outbox.log', "[$stamp] WARNING reg $regid NON-COMPLIANT but no MPD/BFDA/focal email is configured — regulatory alert NOT dispatched\n", FILE_APPEND);
+		}
+
+		// Dispatch to each officer.
+		$statusList = array();
+		$anySent = false;
+		foreach($recipients as $addr){
+			$res = mpqms_send_mail($addr, $subject, $body, array(
+				'high_priority'   => $isNonComply,   // Non-Complies -> instant high-priority regulatory alert
+				'request_receipt' => true,
+				'context'         => 'outcome reg '.$regid.' ('.$outcome.')'
+			));
+			$anySent = $anySent || $res['delivered'];
+			$statusList[$addr] = $res['status'].' via '.$res['transport'].' after '.$res['attempts'].' attempt(s)'.($res['error'] ? ' - '.$res['error'] : '');
+			// Acknowledgement/delivery record (Phase 11). We only know "Sent"/"Logged"/"Failed" from
+			// the SMTP submit — delivery_status stays NULL (never falsely claim "Delivered").
+			$normStatus = $res['delivered'] ? 'SENT' : strtoupper((string)$res['status']);
+			mpqms_log_notification($connection, $regid, $sid, $addr, $outcome, 'FINAL_OUTCOME', $normStatus, null, ($res['error'] ?: null), (int)$res['attempts']);
+		}
 
 		// Delivery acknowledgement / audit trail (the official-communication record).
-		$stamp = date('Y-m-d H:i:s');
-		$ackStatus = $res['status'].' via '.$res['transport'].' after '.$res['attempts'].' attempt(s)';
+		$toLine    = empty($recipients) ? '(not configured)' : implode(', ', $recipients);
+		$ackStatus = empty($statusList) ? 'not dispatched (no recipient)'
+		           : implode(' | ', array_map(function($a, $s){ return $a.': '.$s; }, array_keys($statusList), array_values($statusList)));
 		$ack =
 			"=== MPQMS OUTCOME NOTIFICATION ===\n".
 			"Timestamp      : ".$stamp."\n".
 			"Registration   : ".$regid."\n".
-			"To             : ".($to !== '' ? $to : '(not configured)')."\n".
+			"Outcome        : ".$outcome.($isNonComply ? '  (REGULATORY ALERT -> MPD + BFDA)' : '')."\n".
+			"To             : ".$toLine."\n".
 			"Subject        : ".$subject."\n".
-			"Delivery status: ".$ackStatus.($error ? " - ".$error : "")."\n".
+			"Delivery status: ".$ackStatus."\n".
 			"----- MESSAGE -----\n".$body."\n";
 
-		$dir = mpqms_mail_outbox_dir();
 		@file_put_contents($dir.'/report_'.$regid.'_'.date('Ymd_His').'.txt', $ack);
-		@file_put_contents($dir.'/outbox.log', "[$stamp] reg $regid outcome=$outcome to=".($to?:'(none)')." status=$ackStatus\n", FILE_APPEND);
+		@file_put_contents($dir.'/outbox.log', "[$stamp] reg $regid outcome=$outcome to=".$toLine." status=".$ackStatus."\n", FILE_APPEND);
 
-		return array('status'=>$ackStatus, 'outcome'=>$outcome, 'sent'=>$sent);
+		return array('status'=>$ackStatus, 'outcome'=>$outcome, 'sent'=>$anySent, 'recipients'=>$recipients);
 	}
 }
 ?>

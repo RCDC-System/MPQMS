@@ -72,8 +72,13 @@
 				mpqms_render_report($rid, $connection, $commondb, 'F', $file);
 				if(file_exists($file) && filesize($file) > 0){
 					// Integrity checksum sidecar + best-effort read-only (effective on *nix).
-					@file_put_contents($file.".sha256", hash_file('sha256', $file)."  ".basename($file)."\n");
+					$sha = hash_file('sha256', $file);
+					@file_put_contents($file.".sha256", $sha."  ".basename($file)."\n");
 					@chmod($file, 0444);
+					// Long-term traceability: index the immutable report (client/test/batch/timestamp/
+					// SHA-256/URI/lock) in the DB so clients can retrieve it and auditors can verify it.
+					require_once(__DIR__."/report_archive_index.php");
+					mpqms_index_archived_report($connection, $rid, $file, $sha, $rslt, $uid);
 				} else {
 					throw new \Exception("archived PDF missing or empty: ".$file);
 				}

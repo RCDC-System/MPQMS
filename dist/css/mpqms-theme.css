@@ -622,6 +622,18 @@ span.invalid-feedback { display: block; margin-top: 4px; font-size: .8rem; }
 .is-invalid { border-color: var(--nt-danger, #dc3545) !important; }
 .mp-msd-toggle.is-invalid, .select2-container.is-invalid .select2-selection { border-color: var(--nt-danger, #dc3545) !important; }
 
+/* ---------- Validation layout: reserve space so inline error text never clips / overlaps ----------
+   Inline messages always flow in the normal document (never absolutely positioned), and the
+   containing filter/registration cells carry a little bottom room so an appended error pushes
+   subsequent content down cleanly instead of bleeding into the next card / row (fixes the
+   TEST CATEGORY, SAMPLE ACCEPTANCE and FINAL RESULT clipping). */
+.mp-invalid-msg, span.invalid-feedback { position: static !important; width: 100%; clear: both; }
+.mp-filter-form .form-group, .mp-filter-panel .form-group { margin-bottom: 1.4rem; }
+.mp-filter-group { overflow: visible; }                     /* let a sibling error beneath an equal-height group show */
+.mp-filter-group + .mp-invalid-msg { margin-top: 6px; }
+.mp-reg-section .form-group { margin-bottom: 1.25rem; }     /* room under registration radio/checkbox rows */
+.mp-reg-section .form-group.row { padding-bottom: 2px; }
+
 /* ---------- Chart result card (Total Test / Test Compliance) — parity with Raw Data cards ---------- */
 /* Long header subtitle (Year / Month / Parameter list) wraps instead of clipping/overflowing. */
 .mp-result-card .card-title { display: block; white-space: normal; word-break: break-word; line-height: 1.45; }

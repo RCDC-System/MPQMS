@@ -67,5 +67,40 @@
 				return false;                                // never do a native submit
 			}
 		});
+
+		// ---- Delete a master record (Admin only): confirm -> POST -> remove the row in place ----
+		// The delete icon (.mp-del-master) is rendered server-side only for Administrators, and the
+		// backend re-verifies admin + CSRF and refuses if the record is linked to existing data.
+		$(cfg.table).on('click', '.mp-del-master', function () {
+			var $row = $(this).closest('tr');
+			var id   = $(this).data('id');
+			var type = $(this).data('type');
+			var name = String($(this).data('name') || '');
+			var item = cfg.label || 'item';
+			Swal.fire({
+				title: 'Delete ' + item + '?',
+				html: 'Are you sure you want to delete this ' + item +
+				      (name ? ' (<b>' + $('<div>').text(name).html() + '</b>)' : '') +
+				      '? This action cannot be undone.',
+				icon: 'warning',
+				showCancelButton: true,
+				confirmButtonColor: '#d33',
+				cancelButtonText: 'Cancel',
+				confirmButtonText: 'Yes, Delete'
+			}).then(function (r) {
+				if (!r.isConfirmed) return;
+				$.post('delete_master.php', { type: type, id: id }, function (res) {
+					if (res && res.status === 'success') {
+						dt.row($row).remove().draw(false);       // refresh the DataTable in place (keeps sort/paging)
+						Swal.fire({ icon: 'success', text: res.message || 'Item successfully deleted.', timer: 1800, showConfirmButton: false });
+					} else {
+						Swal.fire({ icon: (res && res.status === 'blocked') ? 'warning' : 'error', text: (res && res.message) || 'Failed to delete.' });
+					}
+				}, 'json').fail(function (xhr) {
+					var msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Request failed.';
+					Swal.fire({ icon: 'error', text: msg });
+				});
+			});
+		});
 	};
 })();

@@ -1,0 +1,23 @@
+=== MPQMS OUTCOME NOTIFICATION ===
+Timestamp      : 2026-08-21 13:13:53
+Registration   : 4726
+Outcome        : NON-COMPLIES  (REGULATORY ALERT -> MPD + BFDA)
+To             : (not configured)
+Subject        : MPQMS Test Outcome [NON-COMPLIES] - Sample NMPTL/CHU/2026/87 - REGULATORY ACTION REQUIRED
+Delivery status: not dispatched (no recipient)
+----- MESSAGE -----
+This is an official communication from the National Medicinal Products Testing Laboratory (MPQMS).
+
+A laboratory test result has been verified and approved with the following final outcome:
+
+  Final Outcome   : NON-COMPLIES
+  Sample ID       : NMPTL/CHU/2026/87
+  Batch Number    : batchwise01
+  Pharma Claim    : BP
+  Label Claim Amt : 500mg/5 ml
+  Remarks         : hjx
+
+This sample DOES NOT COMPLY. Prompt regulatory action by the BFDA MPD focal person is requested.
+
+The official analytical report is retained in the MPQMS report archive.
+

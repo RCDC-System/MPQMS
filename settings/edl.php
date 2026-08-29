@@ -1,6 +1,6 @@
 <!-- Auth -->
 <?php include_once("../config/auth_ndtlis.php"); ?>
-<?php if(!($_SESSION['acl']==1 || ($_SESSION['acl']==2 && $_SESSION["usercat"]==18))){ header("Location: ../dashboard/dashboard.php"); exit; } ?>
+<?php if($_SESSION['acl']!=1){ header("Location: ../dashboard/dashboard.php"); exit; } /* EDL/NEML (Medical Product List) management is Administrator-only */ ?>
 <?php include_once("../includes/header.php"); ?>
 	<!-- DB -->
 	<?php include_once("../config/db_config.php"); ?>
@@ -52,11 +52,12 @@
 											  $qry = mysqli_query($connection,"SELECT id,edl,status FROM msedltable");
 											  while(list($id,$edl,$sts) = mysqli_fetch_row( $qry)){	  
 												  if($sts == 1) $sts = "<span class='text-success font-weight-bold'>Active</span>"; else $sts = "<span class='text-muted'>Inactive</span>";
+												  $mpDel = ($_SESSION['acl']==1) ? " &nbsp;<a href='javascript:void(0)' class='mp-del-master' data-id='$id' data-type='DE' data-name=\"".htmlspecialchars((string)$edl, ENT_QUOTES)."\" title='Delete'><i class='fas fa-trash-alt text-danger'></i></a>" : "";
 												  echo("<tr>
 													<td class='text-center'>$id</td>
 													<td>$edl</td>
 													<td>$sts</td>
-													<td class='text-center'><a href='edl.php?id=$id' title='Edit'><i class='far fa-edit'></i></a></td></tr>");
+													<td class='text-center'><a href='edl.php?id=$id' title='Edit'><i class='far fa-edit'></i></a>$mpDel</td></tr>");
 											  }	  
 										  ?>	  
 										  </tbody>

@@ -17,3 +17,15 @@
 [2026-07-29 12:22:45] reg 4725 outcome=COMPLIES to=(none) status=LOGGED_ONLY via log after 0 attempt(s)
 [2026-08-10 09:12:20] reg 4726 outcome=COMPLIES to=(none) status=LOGGED_ONLY via log after 0 attempt(s)
 [2026-08-10 09:24:19] reg 4726 outcome=COMPLIES to=(none) status=LOGGED_ONLY via log after 0 attempt(s)
+[2026-08-18 11:18:27] reg 4727 outcome=COMPLIES to=(none) status=LOGGED_ONLY via log after 0 attempt(s)
+[2026-08-19 08:03:51] reg 4727 outcome=COMPLIES to=(none) status=LOGGED_ONLY via log after 0 attempt(s)
+[2026-08-21 13:13:53] reg 4726 outcome=NON-COMPLIES to=focal@rcdc.gov.bt, mpd.officer@bfda.gov.bt, bfda.officer@bfda.gov.bt status=focal@rcdc.gov.bt: LOGGED_ONLY via log after 0 attempt(s) - email disabled / not configured | mpd.officer@bfda.gov.bt: LOGGED_ONLY via log after 0 attempt(s) - email disabled / not configured | bfda.officer@bfda.gov.bt: LOGGED_ONLY via log after 0 attempt(s) - email disabled / not configured
+[2026-08-21 13:13:53] reg 4726 outcome=COMPLIES to=focal@rcdc.gov.bt status=focal@rcdc.gov.bt: LOGGED_ONLY via log after 0 attempt(s) - email disabled / not configured
+[2026-08-21 13:13:53] reg 4726 outcome=NON-COMPLIES to=focal@rcdc.gov.bt status=focal@rcdc.gov.bt: LOGGED_ONLY via log after 0 attempt(s) - email disabled / not configured
+[2026-08-21 13:13:53] WARNING reg 4726 NON-COMPLIANT but no MPD/BFDA/focal email is configured — regulatory alert NOT dispatched
+[2026-08-21 13:13:53] reg 4726 outcome=NON-COMPLIES to=(not configured) status=not dispatched (no recipient)
+[2026-08-21 13:52:09] reg 4726 outcome=COMPLIES to=focal@rcdc.gov.bt status=focal@rcdc.gov.bt: LOGGED_ONLY via log after 0 attempt(s) - email disabled / not configured
+[2026-08-21 13:52:09] reg 4726 outcome=COMPLIES SKIPPED — already notified (duplicate prevented)
+[2026-08-21 13:52:09] reg 4726 outcome=NON-COMPLIES to=focal@rcdc.gov.bt, mpd.officer@bfda.gov.bt, bfda.officer@bfda.gov.bt status=focal@rcdc.gov.bt: LOGGED_ONLY via log after 0 attempt(s) - email disabled / not configured | mpd.officer@bfda.gov.bt: LOGGED_ONLY via log after 0 attempt(s) - email disabled / not configured | bfda.officer@bfda.gov.bt: LOGGED_ONLY via log after 0 attempt(s) - email disabled / not configured
+[2026-08-21 13:52:09] reg 4726 outcome=NON-COMPLIES SKIPPED — already notified (duplicate prevented)
+[2026-08-26 09:03:49] reg 4730 outcome=COMPLIES to=(not configured) status=not dispatched (no recipient)

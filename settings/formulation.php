@@ -52,11 +52,12 @@
 											  $qry = mysqli_query($connection,"SELECT id,formulation,status FROM msformulationtable");
 											  while(list($id,$for,$sts) = mysqli_fetch_row( $qry)){	  
 												  if($sts == 1) $sts = "<span class='text-success font-weight-bold'>Active</span>"; else $sts = "<span class='text-muted'>Inactive</span>";
+												  $mpDel = ($_SESSION['acl']==1) ? " &nbsp;<a href='javascript:void(0)' class='mp-del-master' data-id='$id' data-type='DF' data-name=\"".htmlspecialchars((string)$for, ENT_QUOTES)."\" title='Delete'><i class='fas fa-trash-alt text-danger'></i></a>" : "";
 												  echo("<tr>
 													<td class='text-center'>$id</td>
 													<td>$for</td>
 													<td>$sts</td>
-													<td class='text-center'><a href='formulation.php?id=$id' title='Edit'><i class='far fa-edit'></i></a></td></tr>");
+													<td class='text-center'><a href='formulation.php?id=$id' title='Edit'><i class='far fa-edit'></i></a>$mpDel</td></tr>");
 											  }	  
 										  ?>	  
 										  </tbody>

@@ -19,6 +19,15 @@
 		exit;
 	}
 
+	// EDL / NEML (Medical Product List) maintenance is ADMINISTRATOR-ONLY. This tightens the
+	// broader lab-administration access above for the EDL create (NE) / update (UE) operations
+	// and the EDL<->Drug Category mapping they perform (msedltable / msedlcategorymaptable).
+	// Enforced server-side from the session role BEFORE any INSERT/UPDATE/DELETE, so a hidden
+	// menu item or a direct/forged POST from a non-Admin cannot modify the master list.
+	if(($type === "NE" || $type === "UE") && (int)($_SESSION['acl'] ?? 0) !== 1){
+		mpq_fail('You are not authorised to manage the Medical Product List (EDL/NEML). Administrator access is required.', $mpAjax);
+	}
+
 	// --- Server-side required-field validation (mirrors the client `required` rules) ---
 	include_once("../config/mpq_validate.php");
 	$mpReqMap = array(
